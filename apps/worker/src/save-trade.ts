@@ -17,7 +17,17 @@ export async function saveTrade(pool: Pool, trade: Trade) {
     if (added.rowCount === 1) {
       await client.query(
         `INSERT INTO trades (trade_id, version, status, pair, side, quantity, price, traded_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (trade_id) DO UPDATE
+         SET version = EXCLUDED.version,
+            status = EXCLUDED.status,
+            pair = EXCLUDED.pair,
+            side = EXCLUDED.side,
+            quantity = EXCLUDED.quantity,
+            price = EXCLUDED.price,
+            traded_at = EXCLUDED.traded_at,
+            updated_at = now()
+         WHERE trades.version < EXCLUDED.version`,
         [
           trade.tradeId,
           trade.version,
