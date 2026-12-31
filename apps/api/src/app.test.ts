@@ -14,7 +14,11 @@ const validTrade = {
 };
 
 function postTrade(payload: object, publishTrade = vi.fn(async () => {})) {
-  return buildApp({ publishTrade }).inject({ method: "POST", url: "/trades", payload });
+  return buildApp({ publishTrade, listTrades: async () => [] }).inject({
+    method: "POST",
+    url: "/trades",
+    payload,
+  });
 }
 
 describe("POST /trades", () => {
@@ -67,5 +71,16 @@ describe("POST /trades", () => {
 
     expect(response.statusCode).toBe(400);
     expect(Object.keys(response.json().errors)).toEqual([field]);
+  });
+});
+
+describe("GET /trades", () => {
+  it("returns the current trades", async () => {
+    const trades = [{ tradeId: "T-1001", version: 1 }];
+    const app = buildApp({ publishTrade: async () => {}, listTrades: async () => trades });
+    const response = await app.inject({ method: "GET", url: "/trades" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(trades);
   });
 });

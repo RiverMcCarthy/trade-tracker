@@ -4,12 +4,15 @@ import { tradeSchema, type Trade } from "./trade.ts";
 
 type AppOptions = FastifyServerOptions & {
   publishTrade: (trade: Trade) => Promise<void>;
+  listTrades: () => Promise<unknown[]>;
 };
 
-export function buildApp({ publishTrade, ...options }: AppOptions) {
+export function buildApp({ publishTrade, listTrades, ...options }: AppOptions) {
   const app = Fastify(options);
 
   app.get("/health", async () => ({ ok: true }));
+
+  app.get("/trades", async () => listTrades());
 
   app.post("/trades", async (request, reply) => {
     const result = tradeSchema.safeParse(request.body);
