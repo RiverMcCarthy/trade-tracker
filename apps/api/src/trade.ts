@@ -3,7 +3,7 @@ import { z } from "zod";
 // Keep decimals as strings to avoid floating point precision loss.
 const positiveDecimal = z
   .string()
-  .regex(/^\d+(\.\d+)?$/, 'Must be a positive number written as text')
+  .regex(/^\d+(\.\d+)?$/, "Must be a positive number written as text")
   .refine((value) => /[1-9]/.test(value), "Must be more than zero");
 
 export const tradeSchema = z.object({
