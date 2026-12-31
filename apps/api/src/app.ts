@@ -1,8 +1,12 @@
 import Fastify, { type FastifyServerOptions } from "fastify";
 import { z } from "zod";
-import { tradeSchema } from "./trade.ts";
+import { tradeSchema, type Trade } from "./trade.ts";
 
-export function buildApp(options: FastifyServerOptions = {}) {
+type AppOptions = FastifyServerOptions & {
+  publishTrade: (trade: Trade) => Promise<void>;
+};
+
+export function buildApp({ publishTrade, ...options }: AppOptions) {
   const app = Fastify(options);
 
   app.get("/health", async () => ({ ok: true }));
@@ -12,6 +16,13 @@ export function buildApp(options: FastifyServerOptions = {}) {
 
     if (!result.success) {
       return reply.code(400).send({ errors: z.flattenError(result.error).fieldErrors });
+    }
+
+    try {
+      await publishTrade(result.data);
+    } catch (error) {
+      request.log.error(error, "Could not put the trade on the queue");
+      return reply.code(503).send({ error: "Trade not accepted. Please try again." });
     }
 
     return reply.code(202).send({ eventId: result.data.eventId });

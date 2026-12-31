@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.ts";
 
 const validTrade = {
@@ -13,8 +13,8 @@ const validTrade = {
   tradedAt: "2027-01-04T09:30:00Z",
 };
 
-function postTrade(payload: object) {
-  return buildApp().inject({ method: "POST", url: "/trades", payload });
+function postTrade(payload: object, publishTrade = vi.fn(async () => {})) {
+  return buildApp({ publishTrade }).inject({ method: "POST", url: "/trades", payload });
 }
 
 describe("POST /trades", () => {
@@ -23,6 +23,29 @@ describe("POST /trades", () => {
 
     expect(response.statusCode).toBe(202);
     expect(response.json()).toEqual({ eventId: validTrade.eventId });
+  });
+
+  it("puts a valid trade on the queue once", async () => {
+    const publishTrade = vi.fn(async () => {});
+    await postTrade(validTrade, publishTrade);
+
+    expect(publishTrade).toHaveBeenCalledExactlyOnceWith(validTrade);
+  });
+
+  it("doesn't put an invalid trade on the queue", async () => {
+    const publishTrade = vi.fn(async () => {});
+    await postTrade({ ...validTrade, quantity: "-5" }, publishTrade);
+
+    expect(publishTrade).not.toHaveBeenCalled();
+  });
+
+  it("asks the sender to try again if the queue is down", async () => {
+    const publishTrade = vi.fn(async () => {
+      throw new Error("Not connected to the queue");
+    });
+    const response = await postTrade(validTrade, publishTrade);
+
+    expect(response.statusCode).toBe(503);
   });
 
   it("rejects a trade with a missing field", async () => {
