@@ -36,11 +36,17 @@ export default function App() {
     <main>
       <h1>Trades</h1>
       {error && <p role="alert">{error}</p>}
+      {trades.length === 0 && !error && <p>No trades yet</p>}
       <table>
         <thead>
           <tr>
             <th>Trade</th>
             <th>Pair</th>
+            <th>Side</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th>Version</th>
           </tr>
         </thead>
         <tbody>
@@ -48,6 +54,11 @@ export default function App() {
             <tr key={trade.tradeId}>
               <td>{trade.tradeId}</td>
               <td>{trade.pair}</td>
+              <td>{trade.side}</td>
+              <td>{trade.quantity}</td>
+              <td>{trade.price}</td>
+              <td>{trade.status}</td>
+              <td>{trade.version}</td>
             </tr>
           ))}
         </tbody>
