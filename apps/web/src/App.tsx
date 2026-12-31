@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TradeForm } from "./TradeForm.tsx";
 
 type Trade = {
   tradeId: string;
@@ -35,6 +36,7 @@ export default function App() {
   return (
     <main>
       <h1>Trades</h1>
+      <TradeForm></TradeForm>
       {error && <p role="alert">{error}</p>}
       {trades.length === 0 && !error && <p>No trades yet</p>}
       <table>
