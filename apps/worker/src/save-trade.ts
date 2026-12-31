@@ -7,6 +7,9 @@ export async function saveTrade(pool: Pool, trade: Trade) {
   try {
     await client.query("BEGIN");
 
+    // One message at a time for each trade, even with several workers.
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [trade.tradeId]);
+
     const added = await client.query(
       `INSERT INTO trade_events (event_id, trade_id, version, type, payload)
        VALUES ($1, $2, $3, $4, $5)

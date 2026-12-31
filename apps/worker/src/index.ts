@@ -1,23 +1,39 @@
+import { connect, type ChannelModel } from "amqplib";
 import pg from "pg";
 import { saveTrade } from "./save-trade.ts";
 
+const queue = "trades";
+
 const pool = new pg.Pool({
-  connectionString: "postgres://postgres:dev@localhost:5433/trades",
+  connectionString: process.env.DATABASE_URL ?? "postgres://postgres:dev@localhost:5433/trades",
 });
 
-const trade = {
-  eventId: "22222222-2222-4222-8222-222222222222",
-  tradeId: "T-2",
-  version: 1,
-  type: "NEW" as const,
-  pair: "EURUSD",
-  side: "BUY" as const,
-  quantity: "1000",
-  price: "1.1000",
-  tradedAt: "2027-01-04T09:30:00Z",
-};
+const connection = await connect(process.env.AMQP_URL ?? "amqp://localhost:5672", {
+  recovery: {
+    maxDelay: 5000,
+    waitForConnect: false,
+    async setup(model: ChannelModel) {
+      const channel = await model.createChannel();
+      channel.on("error", (error) => console.error("Channel error:", error.message));
+      await channel.assertQueue(queue, { durable: true });
+      await channel.prefetch(10);
 
-console.log(await saveTrade(pool, trade));
-console.log(await saveTrade(pool, trade));
+      await channel.consume(queue, async (message) => {
+        if (!message) return;
 
-await pool.end();
+        try {
+          const trade = JSON.parse(message.content.toString());
+          const result = await saveTrade(pool, trade);
+          channel.ack(message);
+          console.log(`${result}: ${trade.tradeId} version ${trade.version}`);
+        } catch (error) {
+          console.error("Could not save this message:", error);
+        }
+      });
+
+      console.log("Waiting for trades");
+    },
+  },
+});
+
+connection.on("error", (error) => console.error("Queue error:", error.message));
