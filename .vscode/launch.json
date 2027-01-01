@@ -18,7 +18,16 @@
       "program": "${workspaceFolder}/apps/worker/src/index.ts",
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+    },
+    {
+      "name": "Web page",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev -w web",
+      "cwd": "${workspaceFolder}"
     }
   ],
-  "compounds": [{ "name": "API and worker", "configurations": ["API", "Worker"], "stopAll": true }]
+  "compounds": [
+    { "name": "Everything", "configurations": ["API", "Worker", "Web page"], "stopAll": true }
+  ]
 }

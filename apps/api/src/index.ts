@@ -13,6 +13,9 @@ const app = buildApp({
   listTrades: () => listTrades(pool),
 });
 
+// Keep the app running if the database connection drops.
+pool.on("error", (error) => app.log.error(error, "Database error"));
+
 const publisher = await createTradePublisher(
   process.env.AMQP_URL ?? "amqp://localhost:5672",
   app.log,
